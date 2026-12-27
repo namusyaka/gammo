@@ -61,7 +61,7 @@ module Gammo
         data.each_byte.with_index do |byte, i|
           next unless byte.chr == ?&
           dst, src = unescape_entity(data, i, i, **options)
-          while src < data.bytes.length
+          while src < data.bytesize
             byte = data.getbyte(src)
             if byte.chr == ?&
               dst, src = unescape_entity(data, dst, src, **options)
@@ -79,7 +79,7 @@ module Gammo
       def unescape_entity(data, dst, src, in_attribute: false)
         # No need to count "&".
         i, s = 1, data.byteslice(src..-1)
-        swap(data, dst, src) if s.length <= 1
+        return swap(data, dst, src) if s.bytesize == 1
         return unescape_sharp_entity(data, s, dst, src, i) if s[i] == ?#
         i = consume_entity_chars(s, i)
         name = s.byteslice(1, i - 1)
@@ -97,9 +97,8 @@ module Gammo
             end
           end
         end
-        dst1, src1 = dst + i, src + i
-        data[dst, dst1] = data[src, src1]
-        [dst1, src1]
+        # Keep the literal ampersand and let the byte loop copy the remaining text.
+        swap(data, dst, src)
       end
 
       def unescape_sharp_entity(data, s, dst, src, i)
@@ -144,7 +143,7 @@ module Gammo
       end
 
       def swap(data, dst, src)
-        data[dst] = data[src]
+        data.setbyte(dst, data.getbyte(src))
         [dst + 1, src + 1]
       end
 
